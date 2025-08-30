@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hiking Assistent</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+  <style>
+    body {
+      background-color: #fff;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      color: #212529;
+    }
+
+    .sn_navbar {
+      background-color: #F8F9FA;
+      border-bottom: 1px solid #E5E7EB;
+    }
+
+    .sn_chatContainer {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1rem 0;
+    }
+
+    .sn_startContainer {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1rem 0;
+      display: grid;
+      justify-content: center;
+      align-content: center;
+      color: #212529;
+      opacity: 0.75;
+    }
+
+    .sn_messageBot {
+      background-color: #F8F9FA;
+      border-radius: 6px;
+      padding: 1.5rem 1.25rem;
+      margin-bottom: 1rem;
+    }
+
+    .sn_messageBot a {
+      color: 212529;
+    }
+
+    .sn_messageUser {
+      background-color: #0D6EFD;
+      color: white;
+      border-radius: 6px;
+      padding: 1.5rem 1.25rem;
+      margin-bottom: 1rem;
+      margin-left: auto;
+    }
+
+    .sn_messageUser a {
+      color: white;
+    }
+
+    .sn_inputBox {
+      border-top: 1px solid #dee2e6;
+      padding: 0.75rem 0;
+      background-color: #fff;
+    }
+
+    .sn_inputMessage {
+      border-radius: 8px;
+    }
+
+    .sn_imageCard {
+      background-color: #F8F9FA;
+      border-radius: 6px;
+      padding: 1.5rem 1.25rem;
+      margin-bottom: 1rem;
+    }
+
+    .sn_imageCard img {
+      width: 100%;
+      max-width: 500px;
+      max-height: 300px;
+      object-fit: cover;
+      border-radius: 6px;
+      margin-top: 0.5rem;
+    }
+
+    .sn_messageBot,
+    .sn_messageUser,
+    .sn_imageCard {
+      width: fit-content;
+      max-width: 60%;
+      word-wrap: break-word;
+    }
+
+    ::placeholder {
+      color: #CCCCCC !important;
+      opacity: 1;
+    }
+
+  </style>
+</head>
+<body>
+  <nav class="navbar sn_navbar px-5">
+    <span class="navbar-brand mb-0 h5">Hiking Assistant</span>
+    <div class="ms-auto d-flex align-items-center gap-2">
+      <a href="#" id="sn_settingsBtn" class="btn btn-light btn-sm" data-bs-toggle="modal" data-bs-target="#sn_settingsModal">
+        <i class="bi bi-gear" style="font-size: 1.5rem;"></i>
+      </a>
+      <button class="btn btn-outline-danger btn-sm" id="sn_logout">Wyloguj się</button>
+    </div>
+  </nav>
+
+  <div class="sn_startContainer container-fluid px-5">
+    <h2 class="sn_title text-center">Witaj <span id="sn_userName">{{name}}</span>!</h2>
+    <p class="sn_description text-center mt-2">Wpisz powiadomienie aby zacząć rozmowę</p>
+  </div>
+
+  <div class="sn_chatContainer container-fluid px-5" style="display: none;">
+    
+  </div>
+
+  <div class="sn_inputBox d-flex mx-5">
+    <input type="text" class="form-control sn_inputMessage" placeholder="Type a message...">
+    <button class="btn btn-primary ms-2" id="sn_sendMessage"><i class="bi bi-send"></i></button>
+  </div>
+
+  <div class="modal fade" id="sn_settingsModal" tabindex="-1" aria-labelledby="sn_settingsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="sn_settingsModalLabel">Ustawienia</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <form>
+            <div class="mb-3">
+              <label for="sn_userDescription" class="form-label">Opis</label>
+              <textarea class="form-control" id="sn_userDescription" rows="3"></textarea>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Zamknij</button>
+          <button type="button" class="btn btn-primary" id="sn_saveSettings">Zapisz zmiany</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+  <script>
+    const sn_HOST = 'http://localhost:5001';
+    const sn_accessToken = localStorage.getItem('access_token');
+    const sn_chatId = localStorage.getItem('chat_id');
+    const sn_submitMessage = document.getElementById("sn_sendMessage");
+    let userId = null;
+
+    if (!sn_accessToken) {
+      window.location.href = 'sn_login.html';
+    }
+
+    async function sn_initUserInfo() {
+      const sn_userInfoResult = await fetch(`${sn_HOST}/user/me`, {
+        method: "GET",
+        headers: {
+          "Authorization": `Bearer ${sn_accessToken}`
+        }
+      });
+
+      if (sn_userInfoResult.ok) {
+        const sn_userInfo = await sn_userInfoResult.json();
+        document.getElementById('sn_userName').textContent = sn_userInfo.name;
+        document.getElementById('sn_userDescription').textContent = sn_userInfo.description;
+        
+        userId = sn_userInfo.id;
+      } else {
+        localStorage.removeItem('access_token');
+        window.location.href = 'sn_login.html';
+      }
+    }
+
+    function sn_initEmptyChat() {
+      document.getElementsByClassName("sn_startContainer")[0].setAttribute('style', 'display: none;');
+      document.getElementsByClassName("sn_chatContainer")[0].removeAttribute('style');
+    }
+
+    async function sn_initChat() {
+      const sn_chatResult = await fetch(`${sn_HOST}/chat/${sn_chatId}/messages`, {
+        method: "GET",
+        headers: {
+          "Authorization": `Bearer ${sn_accessToken}`
+        }
+      });
+
+      if (!sn_chatResult.ok) {
+        localStorage.removeItem('chat_id');
+        window.location.href = 'index.html';
+      }
+
+      const sn_chatInfo = await sn_chatResult.json();
+
+      for (const sn_message of sn_chatInfo) {
+        sn_addMessage(!!sn_message.userId, sn_message.message, sn_message.imageLink);
+      }
+    }
+
+    sn_initUserInfo();
+
+    if (sn_chatId) {
+      sn_initEmptyChat();
+      sn_initChat();
+    }
+    
+    sn_submitMessage.addEventListener("click", async (e) => {
+      let sn_message = document.getElementsByClassName("sn_inputMessage")[0].value;
+
+      if (!sn_message) {
+        return;
+      }
+
+      sn_submitMessage.disabled = true;
+      document.getElementsByClassName("sn_inputMessage")[0].value = '';
+
+      if (localStorage.getItem('chat_id')) {
+        await sn_sendMessage(sn_message);
+      } else {
+        await sn_startChat(sn_message);
+      }
+
+      sn_submitMessage.disabled = false;
+    });
+
+    async function sn_startChat(sn_message) {
+      sn_initEmptyChat();
+      sn_addMessage(true, sn_message);
+
+      try {
+        const sn_result = await fetch(`${sn_HOST}/chat/start`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${sn_accessToken}`
+          },
+          body: JSON.stringify({
+            message: sn_message
+          })
+        });
+
+        const sn_chatInfo = await sn_result.json();
+        localStorage.setItem('chat_id', sn_chatInfo.chatId);
+
+        sn_addMessage(false, sn_chatInfo.answer.message, sn_chatInfo.answer.imageLink);
+      } catch (error) {
+        alert("Błąd połączenia z serwerem.");
+      }
+    }
+
+    async function sn_sendMessage(sn_message) {
+      sn_addMessage(true, sn_message);
+      const sn_chatId = localStorage.getItem('chat_id');
+
+      try {
+        const sn_result = await fetch(`${sn_HOST}/chat/${sn_chatId}/send-message`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${sn_accessToken}`
+          },
+          body: JSON.stringify({
+            message: sn_message
+          })
+        });
+
+        const sn_chatInfo = await sn_result.json();
+
+        sn_addMessage(false, sn_chatInfo.answer.message, sn_chatInfo.answer.imageLink);
+      } catch (error) {
+        alert("Błąd połączenia z serwerem.");
+      }
+    }
+
+    function sn_addMessage(sn_isUser, sn_message, sn_imageLink) {
+      const sn_messageContainer = document.getElementsByClassName("sn_chatContainer")[0];
+      const sn_formattedMessage = sn_formatMessage(sn_message);
+      
+      if (sn_isUser) {
+        sn_messageContainer.innerHTML += `
+          <div class="sn_messageUser">${sn_formattedMessage}</div>
+        `;
+        return;
+      }
+
+      if (sn_imageLink) {
+        sn_messageContainer.innerHTML += `
+          <div class="sn_imageCard">
+            <p class="mb-2">${sn_formattedMessage}</p>
+            <img src="${sn_imageLink}" alt="Zdjecie">
+          </div>
+        `;
+      } else {
+        sn_messageContainer.innerHTML += `
+          <div class="sn_messageBot">${sn_formattedMessage}</div>
+        `;
+      }
+    }
+
+    function sn_formatMessage(sn_message) {
+      return sn_message.replace(/(?:\r\n|\r|\n)/g, '<br>').replace(/(\w+)\[([^\]]+)\]/g, '<a href="$2" target="_blank">$1</a>');
+    }
+
+    document.getElementsByClassName("sn_inputMessage")[0].addEventListener("keydown", (e) => {
+      if (e.key === 'Enter') {
+        document.getElementById("sn_sendMessage").click();
+      }
+    });
+
+    document.getElementById('sn_saveSettings').addEventListener('click', async () => {
+      const sn_newDescription = document.getElementById('sn_userDescription').value;
+
+      await fetch(`${sn_HOST}/user/description`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${sn_accessToken}`
+        },
+        body: JSON.stringify({
+          description: sn_newDescription
+        })
+      });
+
+      const sn_settingsModalEl = document.getElementById('sn_settingsModal');
+      bootstrap.Modal.getInstance(sn_settingsModalEl).hide();
+    })
+
+    document.getElementById('sn_logout').addEventListener('click', async () => {
+      localStorage.removeItem('access_token');
+      localStorage.removeItem('chat_id');
+      window.location.href = 'sn_login.html';
+    });
+  </script>
+</body>
+</html>

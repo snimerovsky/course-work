@@ -1,0 +1,38 @@
+version: '3'
+services:
+  postgres:
+     image: postgres:14-alpine
+     restart: always
+     environment:
+       POSTGRES_PASSWORD: root
+       POSTGRES_USER: postgres
+       POSTGRES_DB: hiking_assistant
+  hiking_assistant:
+    container_name: hiking_assistant
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: "always"
+    depends_on:
+      - postgres
+    volumes:
+      - .:/usr/src/app
+      - ./node_modules:/usr/src/app/node_modules
+    ports:
+      - "5001:5001"
+    environment:
+      - NODE_ENV=development
+      - PORT=5001
+      - POSTGRES_HOST=postgres
+      - POSTGRES_USER=postgres
+      - POSTGRES_DB=hiking_assistant
+      - POSTGRES_PASSWORD=root
+      - POSTGRES_PORT=5432
+      - SECRET_TOKEN_KEY=${SECRET_TOKEN_KEY}
+      - SECRET_ACCESS_KEY=${SECRET_ACCESS_KEY}
+      - BCRYPT_SALT_ROUND=${BCRYPT_SALT_ROUND}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - GOOGLE_MAPS_API_KEY=${GOOGLE_MAPS_API_KEY}
+
+volumes:
+  node_modules: {}

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+  <style>
+    body {
+      background-color: #f8f9fa;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: 212529;
+    }
+
+    .sn_card {
+      max-width: 350px;
+      width: 100%;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      padding: 1.5rem 1rem;
+    }
+
+    ::placeholder {
+      color: #CCCCCC !important;
+      opacity: 1;
+    }
+
+  </style>
+</head>
+<body>
+  <div class="card sn_card">
+    <div class="card-body">
+      <h4 class="card-title text-center mb-4 sn_title">Zarejestruj się</h4>
+      <form id="sn_formRegister">
+        <div class="mb-3">
+          <label for="sn_name" class="form-label">Imię</label>
+          <input type="text" class="form-control" id="sn_name" name="sn_name" placeholder="Wpisz imię" required>
+        </div>
+        <div class="mb-3">
+          <label for="sn_email" class="form-label">E-mail</label>
+          <input type="email" class="form-control" id="sn_email" name="sn_email" placeholder="Wpisz e-mail" required>
+        </div>
+        <div class="mb-3">
+          <label for="sn_password" class="form-label">Hasło</label>
+          <input type="password" class="form-control" id="sn_password" name="sn_password" placeholder="Wpisz hasło" required>
+        </div>
+        <div class="mb-3">
+          <label for="sn_description" class="form-label">Opis</label>
+          <textarea class="form-control" id="sn_description" name="sn_description" rows="3" placeholder="Powiedz więcej o sobie"></textarea>
+        </div>
+        <div id="sn_liveAlertPlaceholder"></div>
+        <div class="d-grid">
+          <button type="submit" class="btn btn-primary sn_btnRegister">Zarejestruj się</button>
+        </div>
+      </form>
+      <div class="text-center mt-3 sn_loginText">
+        Już posiadasz konto? <a href="sn_login.html" class="sn_linkLogin">Zaloguj się</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+  <script>
+    let sn_registerForm = document.getElementById("sn_formRegister");
+    const sn_HOST = 'http://localhost:5001';
+
+    const sn_alertPlaceholder = document.getElementById('sn_liveAlertPlaceholder')
+    const sn_appendAlert = (sn_message, sn_type) => {
+      const sn_wrapper = document.createElement('div')
+      sn_wrapper.innerHTML = [
+        `<div class="alert alert-${sn_type} alert-dismissible" role="alert">`,
+        `   <div>${sn_message}</div>`,
+        '   <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>',
+        '</div>'
+      ].join('')
+
+      sn_alertPlaceholder.append(sn_wrapper)
+    }
+
+    sn_registerForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      let sn_name = document.getElementById("sn_name");
+      let sn_email = document.getElementById("sn_email");
+      let sn_password = document.getElementById("sn_password");
+      let sn_description = document.getElementById("sn_description");
+
+      try {
+        const sn_result = await fetch(`${sn_HOST}/user/register`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            name: sn_name.value,
+            email: sn_email.value,
+            password: sn_password.value,
+            description: sn_description.value
+          })
+        });
+
+        if (sn_result.ok) {
+          const sn_data = await sn_result.json();
+          localStorage.setItem("access_token", sn_data.access_token);
+          window.location.href = "index.html";
+        } else {
+          sn_appendAlert('Taki e-mail jest już zarejestrowany.', 'danger');
+        }
+      } catch (error) {
+        sn_appendAlert("Błąd połączenia z serwerem.", 'danger');
+      }
+    });
+  </script>
+</body>
+</html>
